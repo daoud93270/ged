@@ -1,21 +1,31 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GED · connexion Spotify</title>
-<style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#140a24;color:#fff;font:600 22px system-ui,sans-serif;text-align:center}</style>
-</head><body><div id="m">Connexion à Spotify…</div>
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:#140a24;color:#fff;font:600 22px system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+a.b{display:block;padding:26px 44px;border-radius:999px;background:linear-gradient(90deg,#ff3fa4,#ffb347);color:#1a0e28;text-decoration:none;font-size:30px;font-weight:800}
+small{opacity:.55;font-weight:400;font-size:14px;max-width:90%;word-break:break-all}
+</style>
+</head><body><div id="m">Connexion à Spotify…</div><a class="b" id="b" href="#" style="display:none">Revenir à GED</a><small id="d"></small>
 <script>
-// Page relais de Grand Electric Drive : renvoie le code de connexion Spotify vers l'interface locale du boîtier.
+// Page relais de Grand Electric Drive (v2) : renvoie le code de connexion Spotify vers l'interface locale du boîtier.
 // Aucune donnée n'est stockée ici.
 (function(){
-  var q=new URLSearchParams(location.search),code=q.get('code'),st=q.get('state'),err=q.get('error'),m=document.getElementById('m');
-  if(err||!code){m.textContent='Connexion Spotify annulée ('+(err||'pas de code')+'). Reviens à l’interface.';}
+  var q=new URLSearchParams(location.search),code=q.get('code'),st=q.get('state'),err=q.get('error');
+  var m=document.getElementById('m'),b=document.getElementById('b'),d=document.getElementById('d');
+  var hasFully=!!(window.fully&&fully.loadUrl);
+  d.textContent='diag : fully='+(window.fully?'oui':'non')+' · '+navigator.userAgent;
+  if(err||!code){m.textContent='Connexion Spotify annulée ('+(err||'pas de code')+'). Reviens à l’interface.';return;}
   var start='file:///sdcard/Download/GED-voiture.html';
   try{if(window.fully&&fully.getStringSetting){var s=fully.getStringSetting('startURL');if(s)start=s.split('#')[0];}}catch(e){}
-  var dest=start+(code?'#spcode='+encodeURIComponent(code)+'&spstate='+encodeURIComponent(st||''):'');
-  setTimeout(function(){
-    try{if(window.fully&&fully.loadUrl){fully.loadUrl(dest);return;}}catch(e){}
-    try{location.href=dest;}catch(e){}
-    if(code)m.textContent='Connexion réussie. Rouvre Fully sur l’interface GED.';
-  },400);
+  var dest=start+'#spcode='+encodeURIComponent(code)+'&spstate='+encodeURIComponent(st||'');
+  // 1) dans Fully : on recharge directement l'interface avec le code
+  if(hasFully){try{fully.loadUrl(dest);return;}catch(e){}}
+  // 2) hors de Fully (appli Spotify, autre navigateur) : on rouvre cette même page DANS Fully
+  var self=location.href.replace(/^https:\/\//,'');
+  var intent='intent://'+self+'#Intent;scheme=https;package=de.ozerov.fully;action=android.intent.action.VIEW;end';
+  b.href=intent;b.style.display='block';
+  m.textContent='Connexion réussie. Touche le bouton pour revenir dans GED.';
+  setTimeout(function(){try{location.href=intent;}catch(e){}},500);
 })();
 </script></body></html>
