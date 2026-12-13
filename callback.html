@@ -13,14 +13,21 @@ small{opacity:.55;font-weight:400;font-size:14px;max-width:90%;word-break:break-
 (function(){
   var q=new URLSearchParams(location.search),code=q.get('code'),st=q.get('state'),err=q.get('error');
   var m=document.getElementById('m'),b=document.getElementById('b'),d=document.getElementById('d');
-  var hasFully=!!(window.fully&&fully.loadUrl);
+  var hasFully=!!(window.fully&&(fully.setStartUrl||fully.loadUrlInTabByIndex));
   d.textContent='diag : fully='+(window.fully?'oui':'non')+' · '+navigator.userAgent;
   if(err||!code){m.textContent='Connexion Spotify annulée ('+(err||'pas de code')+'). Reviens à l’interface.';return;}
   var start='file:///sdcard/Download/GED-voiture.html';
-  try{if(window.fully&&fully.getStringSetting){var s=fully.getStringSetting('startURL');if(s)start=s.split('#')[0];}}catch(e){}
+  try{if(window.fully){var s=(fully.getStartUrl&&fully.getStartUrl())||(fully.getStringSetting&&fully.getStringSetting('startURL'));if(s)start=String(s).split('#')[0];}}catch(e){}
   var dest=start+'#spcode='+encodeURIComponent(code)+'&spstate='+encodeURIComponent(st||'');
-  // 1) dans Fully : on recharge directement l'interface avec le code
-  if(hasFully){try{fully.loadUrl(dest);return;}catch(e){}}
+  // 1) dans Fully : on recharge l'interface avec le code (GED remet ensuite l'adresse de départ propre)
+  function goFully(){
+    try{if(fully.loadUrlInTabByIndex){fully.loadUrlInTabByIndex(0,dest);return true;}}catch(e){}
+    try{if(fully.setStartUrl&&fully.loadStartUrl){fully.setStartUrl(dest);fully.loadStartUrl();return true;}}catch(e){}
+    return false;}
+  if(hasFully){
+    m.textContent='Connexion réussie. Retour vers GED…';
+    b.href='#';b.onclick=function(e){e.preventDefault();goFully();};b.style.display='block';
+    setTimeout(goFully,300);return;}
   // 2) hors de Fully (appli Spotify, autre navigateur) : on rouvre cette même page DANS Fully
   var self=location.href.replace(/^https:\/\//,'');
   var intent='intent://'+self+'#Intent;scheme=https;package=de.ozerov.fully;action=android.intent.action.VIEW;end';
